@@ -1,4 +1,4 @@
-#   Trivy with Databases
+#   Offline Trivy with Databases
 #   Copyright (c) 2026 Andrea and Eric DELAGE <Contact@by-EAjks.Com>
 #
 #   This program is free software: you can redistribute it and/or modify
