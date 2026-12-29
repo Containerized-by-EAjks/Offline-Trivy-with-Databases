@@ -132,10 +132,19 @@ jobs:
           image-ref: ${{ steps.normalize-variables.outputs.IMAGE_REGISTRY }}/${{ steps.normalize-variables.outputs.IMAGE_NAME }}@${{ steps.build-and-push.outputs.digest }}
           scanners: vuln
           vuln-type: os,library
-          severity: CRITICAL,HIGH,MEDIUM
-          format: table
+          severity: CRITICAL,HIGH,MEDIUM,LOW,UNKNOWN
+          format: sarif
+          output: trivy-results.sarif
           exit-code: 0
           ignore-unfixed: true
+
+      # https://github.com/codeql-action/upload-sarif/tags
+      - name: Upload Trivy scan results to GitHub Security
+        if: github.event_name != 'pull_request'
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: trivy-results.sarif
+        continue-on-error: true
 
       # https://github.com/aquasecurity/trivy-action/tags
       - name: Run Trivy vulnerability scanner
@@ -147,18 +156,9 @@ jobs:
           scanners: vuln
           vuln-type: os,library
           severity: CRITICAL
-          format: sarif
-          output: trivy-results.sarif
+          format: table
           exit-code: 1
           ignore-unfixed: true
-
-      # https://github.com/codeql-action/upload-sarif/tags
-      - name: Upload Trivy scan results to GitHub Security
-        if: github.event_name != 'pull_request'
-        uses: github/codeql-action/upload-sarif@v4
-        with:
-          sarif_file: trivy-results.sarif
-        continue-on-error: true
 
       - name: Sign the published container image (using Cosign)
         if: github.event_name != 'pull_request'
