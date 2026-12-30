@@ -171,17 +171,15 @@ jobs:
           cosign sign --yes ${{ steps.normalize-variables.outputs.IMAGE_REGISTRY }}/${{ steps.normalize-variables.outputs.IMAGE_NAME }}@${{ steps.build-and-push.outputs.digest }}
 
       - name: Save container image
-        if: startsWith(github.ref, 'refs/tags/')
+        if: github.event_name == 'schedule'
         run: |
-          docker pull \
-            ${{ steps.normalize-variables.outputs.IMAGE_REGISTRY }}/${{ steps.normalize-variables.outputs.IMAGE_NAME }}:${{ github.ref_name }}
-          docker save \
-            --output offline-trivy-with-databases.tar \
-            ${{ steps.normalize-variables.outputs.IMAGE_REGISTRY }}/${{ steps.normalize-variables.outputs.IMAGE_NAME }}:${{ github.ref_name }}
+          IMAGE_DIGEST_REF=${{ steps.normalize-variables.outputs.IMAGE_REGISTRY }}/${{ steps.normalize-variables.outputs.IMAGE_NAME }}:${{ github.ref_name }}
+          docker pull "${IMAGE_DIGEST_REF}"
+          docker save --output offline-trivy-with-databases.tar  "${IMAGE_DIGEST_REF}"
 
       # https://github.com/actions/upload-artifact/tags
-      - name: Upload container image artifacts
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: Upload container image artifact
+        if: github.event_name == 'schedule'
         uses: actions/upload-artifact@v7
         with:
           name: container-image
@@ -197,27 +195,21 @@ jobs:
     permissions:
       contents: write
 
-    if: startsWith(github.ref, 'refs/tags/')
+    if: github.event_name == 'schedule'
 
     needs:
       - build
 
     steps:
 
-      - name: Validate semantic version tag
-        if: startsWith(github.ref, 'refs/tags/')
-        run: |
-          if [[ ! "${{ github.ref_name }}" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-(0|[1-9][0-9]*)$ ]]; then
-            echo "::error::Invalid release tag: ${{ github.ref_name }}"
-            exit 1
-          fi
-
-      - name: Generate release name
-        id: generate-name
+      - name: Generate release metadata
+        id: generate-metadata
         env:
           GIT_REF: ${{ github.ref_name }}
         run: |
-          echo "RELEASE_NAME=Release ${GIT_REF#v}" >> "$GITHUB_OUTPUT"
+          DATE_UTC="$(date -u +%Y-%m-%d)"
+          echo "RELEASE_TAG=db-${DATE_UTC}" >> "$GITHUB_OUTPUT"
+          echo "RELEASE_NAME=Offline Trivy DB (${DATE_UTC})" >> "$GITHUB_OUTPUT"
 
       # https://github.com/actions/download-artifact/tags
       - name: Download container image artifacts
@@ -231,9 +223,11 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
         with:
-          name: ${{ steps.generate-name.outputs.RELEASE_NAME }}
+          tag_name: ${{ steps.generate-metadata.outputs.RELEASE_TAG }}
+          target_commitish: ${{ github.sha }}
+          name: ${{ steps.generate-metadata.outputs.RELEASE_NAME }}
           prerelease:  false
-          make_latest: false
+          make_latest: true
           generate_release_notes: true
           fail_on_unmatched_files: true
           files: |
