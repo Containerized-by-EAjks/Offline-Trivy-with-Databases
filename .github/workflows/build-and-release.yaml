@@ -162,7 +162,7 @@ jobs:
           vuln-type: os,library
           severity: CRITICAL
           format: table
-          exit-code: 0
+          exit-code: 1
           ignore-unfixed: true
 
       - name: Sign the published container image (using Cosign)
