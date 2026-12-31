@@ -208,8 +208,8 @@ jobs:
           GIT_REF: ${{ github.ref_name }}
         run: |
           DATE_UTC="$(date -u +%Y-%m-%d)"
-          echo "RELEASE_TAG=db-${DATE_UTC}" >> "$GITHUB_OUTPUT"
-          echo "RELEASE_NAME=Offline Trivy DB (${DATE_UTC})" >> "$GITHUB_OUTPUT"
+          echo "RELEASE_TAG=${DATE_UTC}" >> "$GITHUB_OUTPUT"
+          echo "RELEASE_NAME=Offline Trivy with Databases on ${DATE_UTC}" >> "$GITHUB_OUTPUT"
 
       # https://github.com/actions/download-artifact/tags
       - name: Download container image artifacts
