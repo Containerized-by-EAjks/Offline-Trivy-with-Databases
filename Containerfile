@@ -18,11 +18,12 @@ FROM ghcr.io/aquasecurity/trivy:latest
 
 LABEL maintainer="by-EAjks.Com <Contact@by-EAjks.Com>"
 
-ENV TRIVY_CACHE_DIR=/opt/trivy-cache \
-    TRIVY_SKIP_DB_UPDATE=true \
-    TRIVY_SKIP_JAVA_DB_UPDATE=true \
-    TRIVY_SKIP_CHECK_UPDATE=true
+ENV TRIVY_CACHE_DIR=/opt/trivy-cache
 
 RUN trivy image --cache-dir "$TRIVY_CACHE_DIR" --no-progress --download-db-only \
  && trivy image --cache-dir "$TRIVY_CACHE_DIR" --no-progress --download-java-db-only \
  && chmod -R a+rX "$TRIVY_CACHE_DIR"
+
+ENV TRIVY_SKIP_DB_UPDATE=true \
+    TRIVY_SKIP_JAVA_DB_UPDATE=true \
+    TRIVY_SKIP_CHECK_UPDATE=true
